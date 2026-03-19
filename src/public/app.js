@@ -86,8 +86,9 @@ function startGPS() {
 
       refreshDistances();
 
-      // Auto-fetch route if a destination was set while waiting for GPS
-      if (routeDestination && !currentRouteData[currentRouteMode]) {
+      // Continuously recalculate route from current position to destination
+      if (routeDestination) {
+        currentRouteData = {}; // clear cache so route is recalculated from new position
         fetchRoute(currentRouteMode);
       }
     },

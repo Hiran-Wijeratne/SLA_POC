@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sla25-trail-explorer
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ONEMAP_EMAIL
+        sync: false
+      - key: ONEMAP_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: PORT
+        value: 3000
