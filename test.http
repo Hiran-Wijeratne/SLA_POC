@@ -1,0 +1,144 @@
+### ===========================
+### SLA25 OneMap POC — Test Suite
+### ===========================
+### Use with VS Code REST Client extension
+### or import into Postman
+
+### -----------------------------------------------
+### 0. Health Check
+### -----------------------------------------------
+GET http://localhost:3000/api/health
+
+### -----------------------------------------------
+### 1. List All Properties
+### -----------------------------------------------
+GET http://localhost:3000/api/properties
+
+### -----------------------------------------------
+### 2. Filter Properties by Region
+### -----------------------------------------------
+GET http://localhost:3000/api/properties?region=Central
+
+### -----------------------------------------------
+### 3. Get Single Property
+### -----------------------------------------------
+GET http://localhost:3000/api/properties/1
+
+### -----------------------------------------------
+### 4. Search OneMap — Old Hill Street Police Station
+### -----------------------------------------------
+GET http://localhost:3000/api/search?q=Old Hill Street Police Station
+
+### -----------------------------------------------
+### 5. Search OneMap — National Gallery
+### -----------------------------------------------
+GET http://localhost:3000/api/search?q=National Gallery Singapore
+
+### -----------------------------------------------
+### 6. Reverse Geocode (Old Hill Street Police Station area)
+### -----------------------------------------------
+GET http://localhost:3000/api/reverse-geocode?lat=1.2914&lng=103.8492
+
+### -----------------------------------------------
+### 7. Walking Route — Raffles Place to Old Hill Street
+### -----------------------------------------------
+GET http://localhost:3000/api/route?mode=walk&fromLat=1.2840&fromLng=103.8513&toLat=1.2914&toLng=103.8492
+
+### -----------------------------------------------
+### 8. Cycling Route — Raffles Place to Old Hill Street
+### -----------------------------------------------
+GET http://localhost:3000/api/route?mode=cycle&fromLat=1.2840&fromLng=103.8513&toLat=1.2914&toLng=103.8492
+
+### -----------------------------------------------
+### 9. Public Transport — Raffles Place to Former Ford Factory
+### -----------------------------------------------
+GET http://localhost:3000/api/route?mode=transit&fromLat=1.2840&fromLng=103.8513&toLat=1.3394&toLng=103.7761
+
+### -----------------------------------------------
+### 10. Route to Property Shortcut — Walk to Property 2
+### -----------------------------------------------
+GET http://localhost:3000/api/route/to-property/2?mode=walk&fromLat=1.2840&fromLng=103.8513
+
+### -----------------------------------------------
+### 11. Route with Debug (includes raw OneMap response)
+### -----------------------------------------------
+GET http://localhost:3000/api/route?mode=walk&fromLat=1.2840&fromLng=103.8513&toLat=1.2914&toLng=103.8492&debug=true
+
+### -----------------------------------------------
+### 12. GPS Check-in — WITHIN radius (near Old Hill Street)
+### -----------------------------------------------
+POST http://localhost:3000/api/checkin/gps
+Content-Type: application/json
+
+{
+  "propertyId": 1,
+  "lat": 1.2915,
+  "lng": 103.8493
+}
+
+### -----------------------------------------------
+### 13. GPS Check-in — OUTSIDE radius (far from Old Hill Street)
+### -----------------------------------------------
+POST http://localhost:3000/api/checkin/gps
+Content-Type: application/json
+
+{
+  "propertyId": 1,
+  "lat": 1.3521,
+  "lng": 103.8198
+}
+
+### -----------------------------------------------
+### 14. QR Check-in — Valid code
+### -----------------------------------------------
+POST http://localhost:3000/api/checkin/qr
+Content-Type: application/json
+
+{
+  "qrCode": "SLA-PROP-1"
+}
+
+### -----------------------------------------------
+### 15. QR Check-in — Invalid code
+### -----------------------------------------------
+POST http://localhost:3000/api/checkin/qr
+Content-Type: application/json
+
+{
+  "qrCode": "INVALID-123"
+}
+
+### -----------------------------------------------
+### 16. View Check-in Log
+### -----------------------------------------------
+GET http://localhost:3000/api/checkin/log
+
+### -----------------------------------------------
+### 17. Distances from Raffles Place to All Properties
+### -----------------------------------------------
+GET http://localhost:3000/api/checkin/distances?lat=1.2840&lng=103.8513
+
+### -----------------------------------------------
+### 18. Stress Test — 10 rapid OneMap calls
+### -----------------------------------------------
+GET http://localhost:3000/api/stress-test?count=10
+
+### -----------------------------------------------
+### 19. Stress Test — 20 rapid calls
+### -----------------------------------------------
+GET http://localhost:3000/api/stress-test?count=20
+
+### -----------------------------------------------
+### 20. Continuous Route Test — 30s, every 5s (quick test)
+### -----------------------------------------------
+GET http://localhost:3000/api/continuous-route-test?intervalSec=5&durationSec=30&mode=walk
+
+### -----------------------------------------------
+### 21. Continuous Route Test — 60s, every 3s (aggressive)
+### -----------------------------------------------
+GET http://localhost:3000/api/continuous-route-test?intervalSec=3&durationSec=60&mode=walk
+
+### -----------------------------------------------
+### 22. Continuous Route Test — 60s cycling
+### -----------------------------------------------
+GET http://localhost:3000/api/continuous-route-test?intervalSec=5&durationSec=60&mode=cycle

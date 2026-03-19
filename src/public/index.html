@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLA25 Trail Explorer</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+  <!-- Search Bar (top of map) -->
+  <div id="search-bar">
+    <div id="search-input-wrap">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" id="search-input" placeholder="Search any location in Singapore..." autocomplete="off" />
+      <button id="search-clear" class="hidden" onclick="clearSearch()">&times;</button>
+    </div>
+    <div id="search-results" class="hidden"></div>
+  </div>
+
+  <!-- Left Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h1>SLA25 Trail</h1>
+      <span class="badge">PROTOTYPE</span>
+    </div>
+
+    <!-- GPS Status -->
+    <div id="gps-status-bar">
+      <div class="gps-dot" id="gps-dot"></div>
+      <span id="gps-status-text">Waiting for GPS...</span>
+    </div>
+
+    <div class="sidebar-section">
+      <label class="section-label">Filter by Region</label>
+      <div id="region-filter">
+        <button class="region-btn active" data-region="all">All</button>
+        <button class="region-btn" data-region="Central">Central</button>
+        <button class="region-btn" data-region="West">West</button>
+        <button class="region-btn" data-region="East">East</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section scrollable">
+      <label class="section-label">State Properties <span id="prop-count"></span></label>
+      <div id="property-list"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="action-btn demo-btn" id="btn-simulate" onclick="toggleGpsSimulation()">
+        &#128692; Simulate Bike Ride
+      </button>
+      <button class="action-btn stress-btn" onclick="openStressModal()">
+        &#9889; API Stress Test
+      </button>
+    </div>
+  </aside>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Map Controls -->
+  <div id="map-controls">
+    <button class="map-ctrl-btn" onclick="map.zoomIn()" title="Zoom in">+</button>
+    <button class="map-ctrl-btn" onclick="map.zoomOut()" title="Zoom out">&minus;</button>
+    <button class="map-ctrl-btn" onclick="flyToUser()" title="My location">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+    </button>
+  </div>
+
+  <!-- Route Info Bar (bottom of map) -->
+  <div id="route-bar" class="hidden">
+    <div id="route-bar-content">
+      <div id="route-bar-modes">
+        <button class="rmode-btn active" data-mode="walk" onclick="switchRouteMode('walk')">&#128694; Walk</button>
+        <button class="rmode-btn" data-mode="cycle" onclick="switchRouteMode('cycle')">&#128690; Cycle</button>
+        <button class="rmode-btn" data-mode="drive" onclick="switchRouteMode('drive')">&#128663; Drive</button>
+        <button class="rmode-btn" data-mode="transit" onclick="switchRouteMode('transit')">&#128652; Transit</button>
+      </div>
+      <div id="route-bar-info">
+        <span id="route-bar-distance"></span>
+        <span id="route-bar-time"></span>
+      </div>
+      <div id="route-bar-transit-detail" class="hidden"></div>
+      <div id="route-bar-steps" class="hidden"></div>
+      <div class="route-bar-actions">
+        <button class="action-btn secondary-btn small" onclick="toggleRouteSteps()">Steps</button>
+        <button class="action-btn primary-btn small" onclick="openOnemapNav()">Open in OneMap</button>
+        <button class="action-btn danger-btn small" onclick="clearRoute()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Property Detail Panel -->
+  <div id="detail-panel" class="panel hidden">
+    <button class="close-btn" onclick="closeDetail()">&times;</button>
+    <div id="detail-image-wrap"><img id="detail-image" src="" alt="" /></div>
+    <div class="detail-body">
+      <span id="detail-region" class="region-tag"></span>
+      <h2 id="detail-name"></h2>
+      <p id="detail-address" class="text-muted"></p>
+      <p id="detail-description"></p>
+      <div id="detail-distance" class="distance-badge hidden">
+        <span id="distance-text"></span>
+      </div>
+      <div class="detail-actions">
+        <button class="action-btn primary-btn" onclick="routeToSelected()">&#128663; Get Directions</button>
+        <button id="btn-checkin" class="action-btn checkin-btn" onclick="gpsCheckin()">&#128205; GPS Check-In</button>
+      </div>
+      <div id="checkin-result"></div>
+    </div>
+  </div>
+
+  <!-- Stress Test Modal -->
+  <div id="stress-modal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeStressModal()"></div>
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeStressModal()">&times;</button>
+      <h2>&#9889; API Stress Test</h2>
+      <p class="text-muted">Test OneMap API reliability under load.</p>
+      <div class="stress-tabs">
+        <button class="stress-tab active" onclick="switchStressTab('burst')">Burst Test</button>
+        <button class="stress-tab" onclick="switchStressTab('continuous')">Continuous Test</button>
+        <button class="stress-tab" onclick="switchStressTab('history')">History</button>
+      </div>
+      <div id="tab-burst" class="stress-tab-content">
+        <div class="form-row">
+          <label>Concurrent calls:</label>
+          <input type="range" id="burst-count" min="5" max="30" value="10" oninput="document.getElementById('burst-val').textContent=this.value" />
+          <span id="burst-val">10</span>
+        </div>
+        <button class="action-btn primary-btn" id="btn-burst" onclick="runBurstTest()">Run Burst Test</button>
+        <div id="burst-results"></div>
+      </div>
+      <div id="tab-continuous" class="stress-tab-content hidden">
+        <div class="form-row">
+          <label>Interval (sec):</label>
+          <input type="number" id="cont-interval" value="5" min="2" max="30" />
+        </div>
+        <div class="form-row">
+          <label>Duration (sec):</label>
+          <input type="number" id="cont-duration" value="30" min="10" max="120" />
+        </div>
+        <div class="form-row">
+          <label>Mode:</label>
+          <select id="cont-mode"><option value="walk">Walk</option><option value="cycle">Cycle</option><option value="transit">Transit</option></select>
+        </div>
+        <button class="action-btn primary-btn" id="btn-cont" onclick="runContinuousTest()">Run Continuous Test</button>
+        <div id="cont-results"></div>
+      </div>
+      <div id="tab-history" class="stress-tab-content hidden">
+        <button class="action-btn secondary-btn" onclick="loadStressHistory()" style="margin-bottom:12px">Refresh</button>
+        <div id="history-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- GPS Simulator: loads automatically when demo mode is active -->
+  <script>
+    if (localStorage.getItem('gps_simulate') === 'true') {
+      document.write('<script src="/simulate-gps.js"><\/script>');
+    }
+  </script>
+  <script src="/app.js"></script>
+</body>
+</html>
