@@ -348,6 +348,13 @@ body {
 .demo-btn.active { background: #dc2626; }
 .demo-btn.active:hover { background: #b91c1c; }
 
+.nearest-btn { background: var(--primary); color: white; width: 100%; }
+.nearest-btn:hover { background: #1e40af; }
+
+.demo-btn-sm { background: #6b7280; color: white; font-size: 0.75rem; padding: 6px 10px; }
+.demo-btn-sm:hover { background: #4b5563; }
+.demo-btn-sm.active { background: #16a34a; }
+
 .stress-btn { background: var(--warning); color: var(--bg-dark); }
 .stress-btn:hover { background: #d97706; }
 

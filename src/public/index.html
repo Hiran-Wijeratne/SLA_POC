@@ -42,12 +42,22 @@
       </div>
     </div>
 
+    <div class="sidebar-section" style="padding-bottom:0">
+      <button class="action-btn nearest-btn" onclick="goToNearest()">&#128204; Nearest Property to Me</button>
+    </div>
+
     <div class="sidebar-section scrollable">
       <label class="section-label">State Properties <span id="prop-count"></span></label>
       <div id="property-list"></div>
     </div>
 
     <div class="sidebar-footer">
+      <label class="section-label" style="padding:0 12px;margin-bottom:4px">Check-In Demo — Old Hill Street Police Station</label>
+      <div style="display:flex;gap:6px;padding:0 12px;margin-bottom:8px">
+        <button class="action-btn demo-btn-sm" id="btn-sim-far" onclick="simulateCheckin(200)" style="flex:1">&#128205; 200m Away</button>
+        <button class="action-btn demo-btn-sm" id="btn-sim-near" onclick="simulateCheckin(50)" style="flex:1">&#128205; 50m Away</button>
+        <button class="action-btn demo-btn-sm" id="btn-sim-stop" onclick="stopCheckinSim()" style="flex:0.6;background:#dc2626;display:none">Stop</button>
+      </div>
       <button class="action-btn demo-btn" id="btn-simulate" onclick="toggleGpsSimulation()">
         &#128692; Simulate Bike Ride
       </button>
@@ -164,6 +174,54 @@
   <script>
     if (localStorage.getItem('gps_simulate') === 'true') {
       document.write('<script src="/simulate-gps.js"><\/script>');
+    } else if (localStorage.getItem('gps_checkin_sim')) {
+      // Override GPS with a fixed simulated position for check-in testing
+      (function() {
+        var sim = JSON.parse(localStorage.getItem('gps_checkin_sim'));
+        var fakeGeo = {
+          watchPosition: function(success) {
+            var id = setInterval(function() {
+              success({
+                coords: {
+                  latitude: sim.lat,
+                  longitude: sim.lng,
+                  accuracy: 10,
+                  altitude: null,
+                  altitudeAccuracy: null,
+                  heading: null,
+                  speed: null
+                },
+                timestamp: Date.now()
+              });
+            }, 2000);
+            // Fire immediately
+            success({
+              coords: {
+                latitude: sim.lat,
+                longitude: sim.lng,
+                accuracy: 10,
+                altitude: null,
+                altitudeAccuracy: null,
+                heading: null,
+                speed: null
+              },
+              timestamp: Date.now()
+            });
+            return id;
+          },
+          clearWatch: function(id) { clearInterval(id); },
+          getCurrentPosition: function(success) {
+            success({
+              coords: { latitude: sim.lat, longitude: sim.lng, accuracy: 10 },
+              timestamp: Date.now()
+            });
+          }
+        };
+        Object.defineProperty(navigator, 'geolocation', {
+          value: fakeGeo, writable: false, configurable: true
+        });
+        console.log('[Check-In Sim] GPS fixed at ' + sim.lat.toFixed(6) + ', ' + sim.lng.toFixed(6) + ' (' + sim.distance + 'm from ' + sim.propertyName + ')');
+      })();
     }
   </script>
   <script src="/app.js"></script>

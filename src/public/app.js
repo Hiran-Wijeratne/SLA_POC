@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initRegionFilter();
   startGPS();
   initSimulateButton();
+  initCheckinSimButtons();
 });
 
 // ---- Map ----
@@ -121,6 +122,24 @@ function refreshDistances() {
     const d = haversine(userLat, userLng, selectedProperty.lat, selectedProperty.lng);
     document.getElementById('distance-text').textContent = formatDist(d) + ' away';
     document.getElementById('detail-distance').classList.remove('hidden');
+  }
+}
+
+// ---- Nearest Property ----
+function goToNearest() {
+  if (userLat == null) { toast('Waiting for GPS signal...', 'info'); return; }
+  if (allProperties.length === 0) { toast('Properties not loaded yet', 'info'); return; }
+
+  let nearest = null;
+  let minDist = Infinity;
+  allProperties.forEach((p) => {
+    const d = haversine(userLat, userLng, p.lat, p.lng);
+    if (d < minDist) { minDist = d; nearest = p; }
+  });
+
+  if (nearest) {
+    selectProperty(nearest);
+    toast(`Nearest: ${nearest.name} (${formatDist(minDist)})`, 'success');
   }
 }
 
@@ -865,4 +884,48 @@ function toggleGpsSimulation() {
     localStorage.setItem('gps_simulate', 'true');
   }
   location.reload();
+}
+
+// ---- Check-In Simulation (Demo) ----
+function simulateCheckin(distanceMeters) {
+  // Find Old Hill Street Police Station from loaded properties
+  const target = allProperties.find((p) => p.name === 'Old Hill Street Police Station');
+  const propLat = target ? target.lat : 1.2914;
+  const propLng = target ? target.lng : 103.8492;
+  const propName = 'Old Hill Street Police Station';
+
+  // Place the user north of the property at the given distance
+  const offsetLat = distanceMeters / 111320;
+  const simLat = propLat + offsetLat;
+  const simLng = propLng;
+
+  // Store in localStorage and refresh — geolocation override picks it up
+  localStorage.setItem('gps_checkin_sim', JSON.stringify({
+    lat: simLat,
+    lng: simLng,
+    distance: distanceMeters,
+    propertyName: propName,
+  }));
+  // Clear bike simulation if active
+  localStorage.removeItem('gps_simulate');
+  location.reload();
+}
+
+function stopCheckinSim() {
+  localStorage.removeItem('gps_checkin_sim');
+  location.reload();
+}
+
+function initCheckinSimButtons() {
+  const active = localStorage.getItem('gps_checkin_sim');
+  const stopBtn = document.getElementById('btn-sim-stop');
+  const farBtn = document.getElementById('btn-sim-far');
+  const nearBtn = document.getElementById('btn-sim-near');
+  if (active && stopBtn) {
+    const sim = JSON.parse(active);
+    stopBtn.style.display = 'block';
+    // Highlight which distance is active
+    if (sim.distance >= 200) { farBtn.classList.add('active'); }
+    else { nearBtn.classList.add('active'); }
+  }
 }
